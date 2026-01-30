@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>美化活動カウンター - 共有Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&family=Noto+Sans+JP:wght@300;400;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dcfce7 100%);
+            min-height: 100vh;
+            color: #064e3b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .counter-card {
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 40px 100px -20px rgba(16, 185, 129, 0.12);
+            width: 100%;
+            max-width: 380px;
+            border-radius: 3.5rem;
+            padding: 2rem 1.5rem;
+            position: relative;
+        }
+
+        .main-display {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            height: 280px;
+        }
+
+        .gauge-container {
+            width: 30px;
+            height: 210px;
+            background: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 50px;
+            position: relative;
+            display: flex;
+            flex-direction: column-reverse;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.02);
+        }
+
+        .gauge-fill {
+            width: 100%;
+            background: linear-gradient(to top, #0ea5e9, #38bdf8);
+            border-radius: 50px;
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.2);
+        }
+
+        .gauge-fill.goal-reached {
+            background: linear-gradient(to top, #facc15, #fef08a);
+            box-shadow: 0 0 25px rgba(250, 204, 21, 0.5);
+        }
+
+        .gauge-ticks {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .tick {
+            position: absolute;
+            left: -5px;
+            width: 5px;
+            height: 1px;
+            background: rgba(12, 74, 110, 0.1);
+        }
+
+        .tick-major {
+            width: 10px;
+            left: -10px;
+            background: rgba(12, 74, 110, 0.2);
+            height: 1.5px;
+        }
+
+        .tick-label {
+            position: absolute;
+            left: -30px;
+            font-size: 9px;
+            font-weight: 700;
+            color: rgba(12, 74, 110, 0.4);
+            transform: translateY(-50%);
+        }
+
+        .goal-marker {
+            position: absolute;
+            right: -60px;
+            width: 60px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            transform: translateY(50%);
+            z-index: 30;
+            animation: float-ref 3s ease-in-out infinite;
+        }
+
+        @keyframes float-ref {
+            0%, 100% { transform: translateY(50%) translateX(0); }
+            50% { transform: translateY(50%) translateX(8px); }
+        }
+
+        .goal-flag {
+            background: #0ea5e9;
+            color: white;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 50px;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.2);
+        }
+
+        .goal-flag::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-style: solid;
+            border-width: 5px 8px 5px 0;
+            border-color: transparent #0ea5e9 transparent transparent;
+        }
+
+        .bottle-wrapper {
+            position: relative;
+            width: 160px;
+            height: 250px;
+            filter: drop-shadow(0 15px 35px rgba(16, 185, 129, 0.08));
+        }
+
+        .bottle-neck {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 46px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.4);
+            border: 2.5px solid rgba(16, 185, 129, 0.25);
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            z-index: 2;
+        }
+
+        .bottle-body {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 220px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.3) 100%);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2.5px solid rgba(16, 185, 129, 0.3); 
+            border-radius: 35px 35px 65px 65px;
+            box-shadow: 
+                inset 5px 5px 20px rgba(255, 255, 255, 0.9),
+                inset -5px -5px 20px rgba(16, 185, 129, 0.05);
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .bottle-body::after {
+            content: '';
+            position: absolute;
+            top: 10%;
+            right: 15%;
+            width: 8%;
+            height: 40%;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.8), transparent);
+            border-radius: 20px;
+            z-index: 4;
+        }
+
+        .action-btn {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .action-btn:active {
+            transform: scale(0.94) translateY(2px);
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            position: relative;
+            z-index: 3;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="counter-card text-center relative">
+        <div class="relative z-10">
+            <div class="flex justify-center mb-2 h-8 items-center">
+                <span id="badgeActive" class="text-[10px] font-bold text-sky-500 bg-white/80 px-4 py-1.5 rounded-full border border-sky-100 shadow-sm uppercase tracking-wider flex items-center gap-1">
+                    あと <span id="remainingGoal" class="text-xs font-black">72</span> 個で目標達成 ✨
+                </span>
+                <span id="badgeComplete" class="hidden text-[10px] font-bold text-yellow-500 bg-white/80 px-4 py-1.5 rounded-full border border-yellow-100 shadow-sm uppercase tracking-wider flex items-center gap-1">
+                    目標達成おめでとう！ 🎉
+                </span>
+            </div>
+            
+            <div class="flex items-center justify-center gap-2 mb-1">
+                <h1 class="text-emerald-900 text-xl font-black tracking-tight">美化活動カウンター</h1>
+            </div>
+            <p class="text-emerald-600/60 text-[9px] font-bold uppercase tracking-[0.3em] mb-4">Clean & Fresh Mission</p>
+            
+            <div class="main-display">
+                <div class="gauge-container">
+                    <div id="gaugeFill" class="gauge-fill" style="height: 0%;"></div>
+                    <div id="gaugeTicks" class="gauge-ticks">
+                        <div class="goal-marker" style="bottom: 72%;">
+                            <div class="goal-flag">GOAL 72</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bottle-wrapper">
+                    <div class="bottle-neck"></div>
+                    <div class="bottle-body">
+                        <canvas id="sparkleCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <button onclick="addSparkleAction()" class="action-btn w-full h-16 bg-gradient-to-br from-emerald-400 to-lime-500 text-white text-xl font-black rounded-3xl shadow-lg flex items-center justify-center gap-3">
+                    <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 2l2.3 5.3 5.7.8-4.2 4.1 1 5.8-4.8-3.1-4.8 3.1 1-5.8-4.2-4.1 5.7-.8L10 2z"></path>
+                    </svg>
+                    <span>きれいにした！</span>
+                </button>
+                <p class="text-[10px] text-emerald-800/40 font-bold uppercase tracking-widest">全員のデータが同期されます</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 設定
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbwZ-jeOTb0S088abLLTJLG6t7jTA6qgvNXMDllvLXrTo2ETH03egXebQ74-x0JfdfcUWQ/exec";
+        const canvas = document.getElementById('sparkleCanvas');
+        const ctx = canvas.getContext('2d');
+        const TARGET_COUNT = 100;
+        const GOAL_COUNT = 72;
+        const BOTTLE_BODY_HEIGHT = 220; 
+        const FILL_HEIGHT = BOTTLE_BODY_HEIGHT - 30;
+
+        let count = 0;
+        let particles = [];
+        let settledParticles = [];
+        let heightMap = [];
+
+        // 星（パーティクル）の定義
+        class Particle {
+            constructor(isNew = true, xPos = null) {
+                const padding = 20;
+                this.x = xPos !== null ? xPos : padding + Math.random() * (canvas.width - padding * 2);
+                this.y = isNew ? -40 : -400;
+                this.size = 18; 
+                this.speedY = 4 + Math.random() * 2;
+                this.speedX = (Math.random() - 0.5) * 3; 
+                this.rotation = Math.random() * 360;
+                this.rotationSpeed = Math.random() * 8 - 4;
+                this.color = ['#A3E635', '#38BDF8', '#FDE68A'][Math.floor(Math.random() * 3)];
+                this.isSettled = !isNew;
+            }
+
+            update() {
+                if (!this.isSettled) {
+                    this.y += this.speedY;
+                    this.x += this.speedX;
+                    this.rotation += this.rotationSpeed;
+                    if (this.x < 15) { this.x = 15; this.speedX *= -0.5; }
+                    if (this.x > canvas.width - 15) { this.x = canvas.width - 15; this.speedX *= -0.5; }
+                    const mapIndex = Math.floor(Math.max(0, Math.min(canvas.width - 1, this.x)));
+                    const currentFloor = heightMap[mapIndex] || canvas.height;
+                    if (this.y >= currentFloor - (this.size * 0.4)) {
+                        this.y = currentFloor - (this.size * 0.4);
+                        this.isSettled = true;
+                        settledParticles.push(this);
+                        this.updateHeightMap();
+                    }
+                }
+            }
+
+            updateHeightMap() {
+                const radius = 55; 
+                const startX = Math.max(0, Math.floor(this.x) - radius);
+                const endX = Math.min(canvas.width - 1, Math.floor(this.x) + radius);
+                const liftFactor = (FILL_HEIGHT * canvas.width) / (TARGET_COUNT * radius);
+                for (let i = startX; i <= endX; i++) {
+                    const dist = Math.abs(i - this.x);
+                    const ratio = 1 - (dist / radius);
+                    if (ratio > 0) heightMap[i] -= ratio * liftFactor;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate((this.rotation * Math.PI) / 180);
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.fillStyle = this.color;
+                ctx.lineWidth = 6;
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = this.color;
+                ctx.beginPath();
+                const points = 5;
+                for (let i = 0; i < points * 2; i++) {
+                    const r = i % 2 === 0 ? this.size : this.size * 0.5;
+                    const angle = (Math.PI * i) / points - Math.PI / 2;
+                    ctx.lineTo(r * Math.cos(angle), r * Math.sin(angle));
+                }
+                ctx.closePath();
+                ctx.stroke();
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 通信処理
+        async function fetchCount() {
+            try {
+                const res = await fetch(GAS_URL);
+                const serverNum = parseInt(await res.text()) || 0;
+                if (serverNum > count) {
+                    const diff = serverNum - count;
+                    for(let i = 0; i < diff; i++) addSparkleLocal();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function addSparkleAction() {
+            if (count >= TARGET_COUNT) return;
+            addSparkleLocal(); // まず演出
+            try {
+                await fetch(GAS_URL, { method: 'POST', mode: 'no-cors' });
+            } catch (e) { console.error(e); }
+        }
+
+        function addSparkleLocal() {
+            count++;
+            const xPos = 20 + Math.random() * (canvas.width - 40);
+            particles.push(new Particle(true, xPos));
+            updateCounterUI();
+        }
+
+        // 基礎機能
+        function initHeightMap() {
+            heightMap = [];
+            for (let i = 0; i < canvas.width; i++) {
+                const dist = Math.abs(i - canvas.width / 2);
+                heightMap.push(canvas.height - 18 - (Math.pow(dist / (canvas.width / 2), 2) * 5));
+            }
+        }
+
+        function initCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            initHeightMap();
+        }
+
+        function updateCounterUI() {
+            document.getElementById('gaugeFill').style.height = `${(count / TARGET_COUNT) * 100}%`;
+            if (count >= GOAL_COUNT) {
+                document.getElementById('gaugeFill').classList.add('goal-reached');
+                document.getElementById('badgeActive').classList.add('hidden');
+                document.getElementById('badgeComplete').classList.remove('hidden');
+            } else {
+                document.getElementById('gaugeFill').classList.remove('goal-reached');
+                document.getElementById('badgeActive').classList.remove('hidden');
+                document.getElementById('badgeComplete').classList.add('hidden');
+                document.getElementById('remainingGoal').innerText = GOAL_COUNT - count;
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            [...settledParticles, ...particles].forEach(p => { p.update(); p.draw(); });
+            particles = particles.filter(p => !p.isSettled);
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = () => {
+            initCanvas();
+            animate();
+            fetchCount();
+            setInterval(fetchCount, 5000); // 5秒ごとに他人の分を読み込み
+        };
+        window.onresize = initCanvas;
+    </script>
+</body>
+</html>
